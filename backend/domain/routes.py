@@ -3,8 +3,10 @@ from fastapi import APIRouter, Depends
 
 from core.access import allow
 from core.db import transaction
-from domain import access_heads, opening_jobs, span_registry, transition_model, wipe_windows
-from domain.contracts import CheckInput, GateInput, OpeningInput, ReferenceInput, WindowInput, WipeInput
+from domain import access_heads, label_corrections, opening_jobs, span_registry, transition_model, wipe_windows
+from domain.contracts import (
+    CheckInput, CorrectionInput, GateInput, OpeningInput, ReferenceInput, WindowInput, WipeInput,
+)
 
 router = APIRouter(tags=["玻璃步桥除露与交班"])
 
@@ -20,6 +22,18 @@ def reference(code: str, body: ReferenceInput, _actor=Depends(allow("admin"))):
     with transaction() as conn:
         span_registry.span(conn, code)
         return transition_model.add_sample(conn, code, body)
+
+
+@router.post("/glass-spans/{code}/transition-history/{reference}/correction", status_code=201)
+def correct(code: str, reference: str, body: CorrectionInput, actor=Depends(allow("admin"))):
+    with transaction() as conn:
+        return label_corrections.correct(conn, code, reference, body, actor["username"])
+
+
+@router.get("/glass-spans/{code}/transition-history/{reference}/labels")
+def labels(code: str, reference: str, _actor=Depends(allow())):
+    with transaction() as conn:
+        return label_corrections.label_history(conn, code, reference)
 
 
 @router.post("/span-checks", status_code=201)

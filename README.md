@@ -5,8 +5,8 @@
 | 身份 | 工作 |
 |---|---|
 | operator | 开交班窗口，登传感器、擦拭后复查、两桥头检查 |
-| admin | 录结露历史和独立签开放 |
-| viewer | 查片区、传感器、风险和签发 |
+| admin | 录结露历史、按原编号更正错标样本、独立签开放 |
+| viewer | 查片区、传感器、标签沿革、风险和签发 |
 
 1. 08:00 安排 `SB-PANE-1` 玻璃段复查。
 2. 08:03 记表面温度 7 °C、露点 9 °C，模型显示待持留。
@@ -28,6 +28,8 @@ docker compose exec -T backend python -m scripts.seed_demo
 使用 `docker compose port gateway 80`、`GET /health`、`GET /openapi.json`。通过 `POST /auth/login` 的 `username`、`password` 获取 Bearer Token。演示账号 `admin`、`operator`、`viewer` 对应密码 `admin-wangxu-demo`、`operator-wangxu-demo`、`viewer-wangxu-demo`。
 
 `GET /glass-spans` 看片区； `POST /span-checks` 建窗，子路由 `/window` 和 `/transition` 登环境并提交模型。 `/wipe`、`/gate-heads` 写现场两类证据，再由管理员在 `/opening` 签放。 `GET /jobs/{id}` 与 `GET /span-checks/{code}` 查回执。
+
+复核发现历史样本湿面误记为干面时，管理员按原编号在 `POST /glass-spans/{code}/transition-history/{reference}/correction` 更正，历次标签留在 `GET .../labels`。更正入账即把用过错标的未签风险报告停用并自动重算：更正与签放同时到达时更正先入账，旧报告签不成；重算途中样本再被更正，旧标签算出的报告同样不能签放。重算中断可恢复，同一旧报告按同版档案重试不会重复出替代报告；`GET /jobs/{id}` 的 `superseded_by` 与 `supersedes` 双向追替代报告。已签凭据快照签发时的概率、结论与档案标签版本（`wet_probability`、`finding`、`archive_version`、`archive_sha256`），后续更正不改写已签记录。
 
 | 技术 | 职责 |
 |---|---|

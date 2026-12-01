@@ -54,6 +54,11 @@ class ReferenceInput(Climate):
     wet_next: bool
 
 
+class CorrectionInput(Input):
+    wet_next: bool
+    reason: str = Field(min_length=4, max_length=200)
+
+
 class WindowInput(Climate):
     sensor_ref: Code
     observed_at: AwareDatetime

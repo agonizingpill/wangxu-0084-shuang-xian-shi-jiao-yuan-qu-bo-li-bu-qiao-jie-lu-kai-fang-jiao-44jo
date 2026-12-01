@@ -6,7 +6,7 @@ from core.db import transaction
 from core.errors import DomainError
 
 router = APIRouter(tags=["Worker"])
-JOB_FIELDS = "id, kind, status, result, error, created_at, completed_at"
+JOB_FIELDS = "id, kind, status, result, error, created_at, completed_at, superseded_by"
 
 
 def enqueue(conn, kind: str, payload: dict) -> dict:
@@ -22,6 +22,11 @@ def detail(job_id: int, _user=Depends(allow())):
         row = conn.execute(
             f"SELECT {JOB_FIELDS} FROM jobs WHERE id=%s", (job_id,)
         ).fetchone()
-    if row is None:
-        raise DomainError(404, "Job not found")
-    return row
+        if row is None:
+            raise DomainError(404, "Job not found")
+        origin = conn.execute(
+            "SELECT superseded_job FROM dew_recompute_reports WHERE replacement_job=%s",
+            (job_id,),
+        ).fetchone()
+        row["supersedes"] = origin["superseded_job"] if origin else None
+        return row
